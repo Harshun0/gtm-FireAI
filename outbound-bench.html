@@ -306,7 +306,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 56px;font-size:13px;color
 const toolTitles={scorer:'ICP Lead Scorer',icp:'ICP Worksheet Builder',email:'Cold Email Builder',pattern:'Outreach Pattern Picker',meddic:'MEDDIC Scorecard',tone:'Plain-Copy Linter'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.querySelectorAll('.tool-card').forEach(c=>c.addEventListener('click',()=>openTool(c.dataset.tool)));
-function openTool(id){
+function openTool(id,fromHistory){
+  if(!toolTitles[id])return showLanding(fromHistory);
   document.getElementById('landing').style.display='none';
   document.getElementById('stage').classList.add('active');
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -315,12 +316,23 @@ function openTool(id){
   window.scrollTo({top:0,behavior:'smooth'});
   if(id==='meddic')buildMeddicRows();
   if(id==='pattern')renderPattern();
+  if(!fromHistory)history.pushState({tool:id},'','#'+id);
 }
-function showLanding(){
+function showLanding(fromHistory){
   document.getElementById('stage').classList.remove('active');
   document.getElementById('landing').style.display='grid';
   window.scrollTo({top:0,behavior:'smooth'});
+  if(!fromHistory)history.pushState({tool:null},'',location.pathname+location.search);
 }
+window.addEventListener('popstate',e=>{
+  const id=(e.state&&e.state.tool)||location.hash.slice(1);
+  if(id&&toolTitles[id])openTool(id,true); else showLanding(true);
+});
+(function initRoute(){
+  const id=location.hash.slice(1);
+  history.replaceState({tool:toolTitles[id]?id:null},'');
+  if(id&&toolTitles[id])openTool(id,true);
+})();
 function show(id){const o=document.getElementById(id);o.classList.remove('fresh');void o.offsetWidth;o.classList.add('fresh');return o}
 function copyText(id,btn){
   navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
