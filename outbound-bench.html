@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Outbound Bench</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=DM+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --paper:#f1f5ef; --paper-raised:#e8eee6; --card:#fff;
+  --ink:#1d2b22; --ink-soft:#56685b; --line:#d3dfd0;
+  --accent:#344C3D; --accent-ink:#fff; --accent-soft:#dce6dc; --accent-mid:#738A6E;
+  --teal:#344C3D; --teal-soft:#dce6dc;
+  --amber:#7a5c16; --amber-soft:#f1e8cc;
+  --rose:#9c3b3b; --rose-soft:#f3dede;
+  --shadow:0 1px 2px rgba(29,43,34,.05),0 8px 24px -12px rgba(52,76,61,.18);
+  --sans:"DM Sans",-apple-system,"Segoe UI",sans-serif; --disp:"Fraunces",Georgia,serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#101a14; --paper-raised:#1b2a21; --card:#16231b;
+  --ink:#e6eee4; --ink-soft:#9db09f; --line:#2b3d31;
+  --accent:#8EA58C; --accent-ink:#0f1a12; --accent-soft:#223429; --accent-mid:#738A6E;
+  --teal:#BFCFBB; --teal-soft:#223429; --amber:#e0c070; --amber-soft:#3a3216;
+  --rose:#e39a9a; --rose-soft:#3a2224; --shadow:0 8px 24px -12px rgba(0,0,0,.6);}}
+:root[data-theme="dark"]{
+  --paper:#101a14; --paper-raised:#1b2a21; --card:#16231b;
+  --ink:#e6eee4; --ink-soft:#9db09f; --line:#2b3d31;
+  --accent:#8EA58C; --accent-ink:#0f1a12; --accent-soft:#223429; --accent-mid:#738A6E;
+  --teal:#BFCFBB; --teal-soft:#223429; --amber:#e0c070; --amber-soft:#3a3216;
+  --rose:#e39a9a; --rose-soft:#3a2224; --shadow:0 8px 24px -12px rgba(0,0,0,.6);}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+/* hero */
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:32px;align-items:center;padding:56px 0 40px;border-bottom:1px solid var(--line)}
+.hero h1{font-family:var(--disp);font-weight:600;font-size:clamp(36px,6vw,60px);line-height:1.04;letter-spacing:-.02em;margin:0 0 16px;text-wrap:balance}
+.sub{max-width:52ch;color:var(--ink-soft);font-size:16.5px;margin:0}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.badge{font-size:12.5px;font-weight:500;border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:999px;color:var(--ink-soft)}
+.bars{display:flex;gap:10px;justify-content:center;align-items:flex-end;height:210px}
+.bars i{flex:1;max-width:54px;border-radius:999px;transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+.bars i:nth-child(1){height:100%;background:#DCE6DC;animation-delay:.05s}
+.bars i:nth-child(2){height:84%;background:#BFCFBB;animation-delay:.15s}
+.bars i:nth-child(3){height:68%;background:#8EA58C;animation-delay:.25s}
+.bars i:nth-child(4){height:52%;background:#738A6E;animation-delay:.35s}
+.bars i:nth-child(5){height:38%;background:#344C3D;animation-delay:.45s}
+@keyframes rise{from{transform:scaleY(.05);opacity:0}to{transform:scaleY(1);opacity:1}}
+/* cards */
+nav.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;padding:36px 0 56px}
+.tool-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;cursor:pointer;text-align:left;font-family:var(--sans);color:var(--ink);
+  display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.tool-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent-mid);transition:width .25s}
+.tool-card:hover,.tool-card:focus-visible{border-color:var(--accent-mid);transform:translateY(-3px)}
+.tool-card:hover::before{width:8px}
+.tool-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tool-card h3{margin:0;font-family:var(--disp);font-size:20px;font-weight:600}
+.tool-card p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.5}
+.tool-src{font-size:12.5px;color:var(--accent-mid);font-weight:500;margin-top:auto;padding-top:8px}
+/* stage */
+section#stage{display:none;padding:28px 0 90px}
+section#stage.active{display:block}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.stage-head h2{font-family:var(--disp);font-size:clamp(24px,4vw,32px);margin:0;font-weight:600}
+.back-btn{font:500 13.5px var(--sans);color:var(--ink-soft);background:var(--card);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:.2s}
+.back-btn:hover{border-color:var(--accent-mid);color:var(--accent)}
+.panel{display:none}
+.panel.active{display:block;animation:swap .4s ease both}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tool-note{font-size:14.5px;color:var(--ink-soft);margin:0 0 22px;max-width:68ch}
+.tool-note code{font-family:var(--mono);background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px;font-size:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:6px}
+input[type=text],input[type=number],textarea,select{width:100%;font:inherit;font-size:14.5px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);transition:border-color .2s,box-shadow .2s}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent-mid);box-shadow:0 0 0 3px var(--accent-soft)}
+.field{margin-bottom:16px}
+.row{display:grid;gap:16px}
+.row.cols-2{grid-template-columns:1fr 1fr}
+.row.cols-3{grid-template-columns:1fr 1fr 1fr}
+.row.w4{grid-template-columns:repeat(4,1fr);gap:10px}
+.btn{font:600 14px var(--sans);padding:11px 20px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .15s,opacity .15s}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:hover{opacity:.92;transform:translateY(-1px)}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.card-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.output{font-family:var(--mono);font-size:13.5px;white-space:pre-wrap;word-break:break-word;background:var(--paper-raised);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px;line-height:1.65}
+.output:empty{display:none}
+.output.fresh,#toneResult>*{animation:swap .35s ease both}
+.pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;display:inline-block}
+.pill.ok{background:var(--teal-soft);color:var(--teal)}
+.pill.warn{background:var(--amber-soft);color:var(--amber)}
+.pill.bad{background:var(--rose-soft);color:var(--rose)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:16px;min-width:560px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12.5px;color:var(--ink-soft);font-weight:600;background:var(--paper-raised)}
+tbody tr{animation:swap .35s ease both;animation-delay:calc(var(--i,0)*35ms)}
+tbody tr:hover{background:var(--accent-soft)}
+td.num{font-variant-numeric:tabular-nums}
+.scroller{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.meddic-row{display:grid;grid-template-columns:160px 1fr 120px;gap:16px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.meddic-row:last-of-type{border-bottom:none}
+.meddic-row .el{font-family:var(--disp);font-weight:600;font-size:15.5px;padding-top:8px}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;font:500 13px var(--sans);padding:9px 0;border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);cursor:pointer;border-radius:8px;transition:.15s}
+.seg button.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.wc{font-size:13px;color:var(--ink-soft);margin-top:8px}
+.wc.over{color:var(--rose)}
+.flag{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.flag:last-child{border-bottom:none}
+.dropzone{border:1.5px dashed var(--accent-mid);border-radius:12px;padding:26px 16px;text-align:center;color:var(--ink-soft);font-size:14px;cursor:pointer;background:var(--paper);transition:.2s}
+.dropzone:hover{background:var(--accent-soft);color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:28px 0 56px;font-size:13px;color:var(--ink-soft)}
+@media(max-width:760px){
+  .hero{grid-template-columns:1fr;padding:36px 0 28px}
+  .bars{height:120px;order:-1;justify-content:flex-start}
+  .bars i{max-width:38px}
+}
+@media(max-width:640px){
+  .wrap{padding:0 16px}
+  .row.cols-2,.row.cols-3{grid-template-columns:1fr}
+  .row.w4{grid-template-columns:1fr 1fr}
+  input[type=text],input[type=number],textarea,select{font-size:16px}
+  .card-box{padding:16px}
+  .btn-row .btn{flex:1 1 100%}
+  .meddic-row{grid-template-columns:1fr;gap:10px}
+  .meddic-row .el{padding-top:0}
+  .stage-head{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Outbound Bench</h1>
+      <p class="sub">Six tools for outbound sales: score leads, define your ICP, write short cold emails, pick the right opener, qualify deals and clean up copy. Everything runs in this page.</p>
+      <div class="badges"><span class="badge">100% client-side</span><span class="badge">No sign-up or API key</span><span class="badge">Single HTML file</span></div>
+    </div>
+    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+
+  <nav class="grid" id="landing">
+    <button class="tool-card" data-tool="scorer"><h3>ICP Lead Scorer</h3><p>Upload a CSV of companies, weight four fit signals and get a ranked list you can export.</p><span class="tool-src">Weighted rule engine</span></button>
+    <button class="tool-card" data-tool="icp"><h3>ICP Worksheet Builder</h3><p>Answer nine questions about who you sell to and get a clean, shareable ICP document.</p><span class="tool-src">9-field worksheet</span></button>
+    <button class="tool-card" data-tool="email"><h3>Cold Email Builder</h3><p>Observation, relevance, ask. Build it under 80 words with a live word counter.</p><span class="tool-src">3 beats, 80-word cap</span></button>
+    <button class="tool-card" data-tool="pattern"><h3>Outreach Pattern Picker</h3><p>Pick what your audit found and get the matching message plus its 4-touch follow-up plan.</p><span class="tool-src">5 patterns, 4 touches</span></button>
+    <button class="tool-card" data-tool="meddic"><h3>MEDDIC Scorecard</h3><p>Score a deal across six elements from your call notes and get a clear verdict.</p><span class="tool-src">0–2 per element, override rule</span></button>
+    <button class="tool-card" data-tool="tone"><h3>Plain-Copy Linter</h3><p>Paste sales copy and see long sentences, hedge words and stacked adjectives flagged.</p><span class="tool-src">Tonality checklist</span></button>
+  </nav>
+
+  <section id="stage">
+    <div class="stage-head"><h2 id="stage-title">Tool</h2><button class="back-btn" onclick="showLanding()">← All tools</button></div>
+
+    <div class="panel" id="panel-scorer">
+      <p class="tool-note">Score companies on four weighted signals: industry, size, region and buying signal. Upload your own CSV (<code>company,industry,employees,region,signal</code>) or try the sample.</p>
+      <div class="row cols-2">
+        <div class="card-box">
+          <div class="field"><label>Fit industries (comma-separated)</label><input type="text" id="s-ind" value="saas, software, it services"></div>
+          <div class="field"><label>Fit regions (comma-separated)</label><input type="text" id="s-reg" value="Nigeria, Ghana, United Kingdom"></div>
+          <div class="field"><label>Fit buying signals (comma-separated)</label><input type="text" id="s-sig" value="hiring, funding, expansion"></div>
+          <div class="row cols-2">
+            <div class="field"><label>Min employees</label><input type="number" id="s-min" value="10" inputmode="numeric"></div>
+            <div class="field"><label>Max employees</label><input type="number" id="s-max" value="200" inputmode="numeric"></div>
+          </div>
+          <div class="field"><label>Weights: industry / size / region / signal (total 100)</label>
+            <div class="row w4"><input type="number" id="w0" value="30" inputmode="numeric"><input type="number" id="w1" value="30" inputmode="numeric"><input type="number" id="w2" value="20" inputmode="numeric"><input type="number" id="w3" value="20" inputmode="numeric"></div>
+          </div>
+        </div>
+        <div class="card-box">
+          <label>Company CSV</label>
+          <div class="dropzone" id="dz" onclick="document.getElementById('fileInput').click()">Tap to choose a .csv file<br><span style="font-size:12.5px;">or leave empty to use the sample</span></div>
+          <input type="file" id="fileInput" accept=".csv" style="display:none">
+          <div class="btn-row">
+            <button class="btn" onclick="runScorer()">Rank companies</button>
+            <button class="btn ghost" id="exportBtn" style="display:none" onclick="exportScored()">Download ranked CSV</button>
+          </div>
+          <div id="scorerError" style="color:var(--rose);font-size:13.5px;margin-top:10px;"></div>
+        </div>
+      </div>
+      <div class="scroller"><table id="scoreTable" style="display:none">
+        <thead><tr><th>Company</th><th>Industry</th><th>Employees</th><th>Region</th><th>Signal</th><th>Score</th><th>Priority</th><th>Why</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+
+    <div class="panel" id="panel-icp">
+      <p class="tool-note">Nine questions. Answer them once and reuse the worksheet in decks, briefings and onboarding docs.</p>
+      <div class="row cols-2">
+        <div>
+          <div class="field"><label>Offer & problem solved</label><textarea id="i0" rows="2"></textarea></div>
+          <div class="field"><label>Target industry & exclusions</label><textarea id="i1" rows="2"></textarea></div>
+          <div class="field"><label>Company size & rationale</label><textarea id="i2" rows="2"></textarea></div>
+          <div class="field"><label>Target regions & rationale</label><textarea id="i3" rows="2"></textarea></div>
+          <div class="field"><label>Buyer role & decision process</label><textarea id="i4" rows="2"></textarea></div>
+        </div>
+        <div>
+          <div class="field"><label>Observable buying signals & sources</label><textarea id="i5" rows="2"></textarea></div>
+          <div class="field"><label>Data gaps & assumptions</label><textarea id="i6" rows="2"></textarea></div>
+          <div class="field"><label>Qualification metric</label><textarea id="i7" rows="2"></textarea></div>
+          <div class="field"><label>Review date & changes made</label><textarea id="i8" rows="2"></textarea></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="buildICP()">Generate worksheet</button>
+        <button class="btn ghost" onclick="copyText('icpOut',this)">Copy</button>
+        <button class="btn ghost" onclick="downloadText('icpOut','icp-worksheet.md')">Download .md</button>
+      </div>
+      <div class="output" id="icpOut"></div>
+    </div>
+
+    <div class="panel" id="panel-email">
+      <p class="tool-note">Three beats, under 80 words: an observation they couldn't template, why it matters to their role, one low-friction question.</p>
+      <div class="row cols-2">
+        <div class="field"><label>First name</label><input type="text" id="e-name" value="Jane"></div>
+        <div class="field"><label>Company</label><input type="text" id="e-company" value="Northwind Labs"></div>
+      </div>
+      <div class="field"><label>Observation (one true, specific thing, no "I noticed")</label><textarea id="e-obs" rows="2">opened four SDR roles in Austin last week after closing the Series B</textarea></div>
+      <div class="row cols-2">
+        <div class="field"><label>Persona / problem they own</label>
+          <select id="e-persona">
+            <option value="Teams that ramp a cohort that size usually lose the first two months to account research instead of calls.">VP Sales: ramp time on new hires</option>
+            <option value="Finance teams scaling this fast usually lose a week each close to manual reconciliation.">CFO: close cycle time</option>
+            <option value="Eng teams that grow this fast usually watch shipping velocity drop for a full quarter.">VP Eng: shipping velocity</option>
+            <option value="Support teams rarely staff proportionally, so first-response time slips right when volume peaks.">Head of Support: response time</option>
+          </select>
+        </div>
+        <div class="field"><label>Ask</label>
+          <select id="e-ask">
+            <option value="Is ramp time something you are measuring this quarter?">One-word-answerable question</option>
+            <option value="Worth a look?">Worth a look?</option>
+            <option value="On your radar?">On your radar?</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="buildEmail()">Draft email</button>
+        <button class="btn ghost" onclick="copyText('emailOut',this)">Copy</button>
+      </div>
+      <div class="output" id="emailOut"></div>
+      <div class="wc" id="emailWC"></div>
+    </div>
+
+    <div class="panel" id="panel-pattern">
+      <p class="tool-note">Outreach lands better when the opener matches what you actually found. Pick the finding, fill the blanks, get the message and its follow-up plan.</p>
+      <div class="row cols-2">
+        <div>
+          <div class="field"><label>What did you find?</label>
+            <select id="p-finding" onchange="renderPattern()">
+              <option value="meta">Meta description missing/weak</option>
+              <option value="title">Title tag issue</option>
+              <option value="broken">Broken element on site</option>
+              <option value="blog">Blog/content not indexed</option>
+              <option value="competitor">Known competitor gap</option>
+              <option value="clean">Nothing wrong, site is clean</option>
+              <option value="none">Didn't run an audit</option>
+            </select>
+          </div>
+          <div class="field"><label>Contact first name</label><input type="text" id="p-name" value="Jane" oninput="renderPattern()"></div>
+          <div class="field"><label>Company / domain</label><input type="text" id="p-company" value="example.com" oninput="renderPattern()"></div>
+          <div class="field" id="p-competitor-wrap" style="display:none"><label>Competitor name</label><input type="text" id="p-competitor" value="Acme Co" oninput="renderPattern()"></div>
+          <div class="field"><label>Industry / city (for peer comparison)</label><input type="text" id="p-industry" value="IT service providers in Berlin" oninput="renderPattern()"></div>
+        </div>
+        <div class="card-box">
+          <span class="pill ok" id="p-badge">Pattern A</span>
+          <div class="output" id="p-msg" style="margin-top:12px;"></div>
+        </div>
+      </div>
+      <div class="scroller"><table style="min-width:420px">
+        <thead><tr><th>Touch</th><th>Day</th><th>Angle</th></tr></thead>
+        <tbody>
+          <tr><td>1. First DM</td><td class="num">0</td><td>Specific finding + soft CTA</td></tr>
+          <tr style="--i:1"><td>2. Follow-up</td><td class="num">3</td><td>Concrete fix preview / offer to share</td></tr>
+          <tr style="--i:2"><td>3. Follow-up</td><td class="num">10</td><td>Industry peer comparison (new angle)</td></tr>
+          <tr style="--i:3"><td>4. Follow-up</td><td class="num">21</td><td>Clean breakup</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="panel" id="panel-meddic">
+      <p class="tool-note">Score each element 0–2 straight from your call notes. A 0 on Economic Buyer or Identify Pain overrides the total: the deal isn't qualified regardless of the sum.</p>
+      <div class="card-box" id="meddicRows"></div>
+      <div class="btn-row">
+        <button class="btn" onclick="scoreMeddic()">Score deal</button>
+        <button class="btn ghost" onclick="copyText('meddicOut',this)">Copy</button>
+      </div>
+      <div class="output" id="meddicOut"></div>
+    </div>
+
+    <div class="panel" id="panel-tone">
+      <p class="tool-note">Paste a draft. This flags what reads as hedged, padded or AI-flavored: long sentences, hedge words, stacked adjectives.</p>
+      <div class="field"><textarea id="t-in" rows="7">I hope this email finds you well! I just wanted to reach out because I noticed that your team has been growing really quickly, and I think our innovative platform could potentially help you to streamline your onboarding process in order to get new reps productive faster.</textarea></div>
+      <div class="btn-row"><button class="btn" onclick="lintText()">Check copy</button></div>
+      <div id="toneResult"></div>
+    </div>
+  </section>
+
+  <footer>Single file, no build step. Deploy anywhere static: Netlify, Vercel, GitHub Pages, or just open it in a browser.</footer>
+</div>
+
+<script>
+const toolTitles={scorer:'ICP Lead Scorer',icp:'ICP Worksheet Builder',email:'Cold Email Builder',pattern:'Outreach Pattern Picker',meddic:'MEDDIC Scorecard',tone:'Plain-Copy Linter'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.querySelectorAll('.tool-card').forEach(c=>c.addEventListener('click',()=>openTool(c.dataset.tool)));
+function openTool(id){
+  document.getElementById('landing').style.display='none';
+  document.getElementById('stage').classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.getElementById('stage-title').textContent=toolTitles[id];
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='meddic')buildMeddicRows();
+  if(id==='pattern')renderPattern();
+}
+function showLanding(){
+  document.getElementById('stage').classList.remove('active');
+  document.getElementById('landing').style.display='grid';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function show(id){const o=document.getElementById(id);o.classList.remove('fresh');void o.offsetWidth;o.classList.add('fresh');return o}
+function copyText(id,btn){
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
+    if(!btn)return;const t=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=t,1400);
+  }).catch(()=>{});
+}
+function downloadText(id,name){
+  const blob=new Blob([document.getElementById(id).textContent],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+
+/* 01 ICP LEAD SCORER */
+const SAMPLE_CSV="company,industry,employees,region,signal\nExample Alpha,saas,45,Nigeria,hiring\nExample Beta,retail,100,Ghana,none\nExample Gamma,software,500,United Kingdom,expansion\nExample Delta,it services,20,Canada,none\nExample Epsilon,manufacturing,,Canada,none";
+let scoredRows=[];
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],field='',quoted=false,closed=false;
+  const push=()=>{row.push(field);field='';closed=false};
+  const end=()=>{push();if(row.some(v=>v!==''))rows.push(row);row=[]};
+  for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else{quoted=false;closed=true}}else field+=c;continue}
+  if(c===','){push();continue}if(c==='\r'||c==='\n'){if(c==='\r'&&text[i+1]==='\n')i++;end();continue}
+  if(closed)throw Error('Unexpected character after closing quote.');
+  if(c==='"'){if(field)throw Error('Unexpected quote in CSV field.');quoted=true}else field+=c}
+  if(quoted)throw Error('Unclosed CSV quote.');if(field||row.length||closed)end();
+  if(!rows.length)throw Error('CSV is empty.');
+  const header=rows.shift().map(v=>v.trim().toLowerCase());
+  const required=['company','industry','employees','region','signal'];
+  if(new Set(header).size!==header.length||required.some(k=>!header.includes(k)))throw Error('CSV requires unique headers: '+required.join(', '));
+  if(rows.length>10000)throw Error('Maximum 10,000 companies.');
+  return rows.map((r,i)=>{if(r.length!==header.length)throw Error('Wrong column count on data row '+(i+1));const obj=Object.fromEntries(required.map(k=>[k,r[header.indexOf(k)]]));if(!obj.company.trim())throw Error('Missing company on data row '+(i+1));return obj})
+}
+function rankCompanies(rows,config){
+  const norm=s=>String(s).trim().toLowerCase();
+  const groups=['industries','regions','signals'].map(k=>new Set(config[k].split(',').map(norm).filter(Boolean)));
+  const w=config.weights;if(w.length!==4||w.some(v=>!Number.isInteger(v)||v<0)||w.reduce((a,b)=>a+b,0)!==100)throw Error('Four non-negative integer weights must total 100.');
+  if(!Number.isInteger(config.min)||!Number.isInteger(config.max)||config.min<1||config.max<config.min)throw Error('Enter a valid employee range (minimum 1).');
+  return rows.map(r=>{const n=/^\d+$/.test(r.employees.trim())?Number(r.employees):NaN;const flags=[groups[0].has(norm(r.industry)),n>=config.min&&n<=config.max,groups[1].has(norm(r.region)),groups[2].has(norm(r.signal))];
+  const score=flags.reduce((sum,yes,i)=>sum+(yes?w[i]:0),0);return {...r,score,priority:score>=80?'High':score>=50?'Medium':'Low',reasons:flags.map((yes,i)=>yes&&w[i]?['Industry','Size','Region','Signal'][i]+' +'+w[i]:null).filter(Boolean).join('; ')||'No matching criteria'}}).sort((a,b)=>b.score-a.score)
+}
+function exportCSV(rows){
+  const keys=['company','industry','employees','region','signal','score','priority','reasons'];
+  const cell=v=>{let s=String(v??'');if(/^[\s]*[=+\-@]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  return [keys.join(','),...rows.map(r=>keys.map(k=>cell(r[k])).join(','))].join('\r\n')
+}
+let uploadedCSV=null;
+document.getElementById('fileInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{uploadedCSV=ev.target.result;document.getElementById('dz').textContent='✓ '+f.name+' loaded'};
+  reader.readAsText(f);
+});
+function runScorer(){
+  const err=document.getElementById('scorerError');err.textContent='';
+  try{
+    const rows=parseCSV(uploadedCSV||SAMPLE_CSV);
+    const config={
+      industries:document.getElementById('s-ind').value,regions:document.getElementById('s-reg').value,signals:document.getElementById('s-sig').value,
+      min:parseInt(document.getElementById('s-min').value,10),max:parseInt(document.getElementById('s-max').value,10),
+      weights:[0,1,2,3].map(i=>parseInt(document.getElementById('w'+i).value,10))
+    };
+    scoredRows=rankCompanies(rows,config);
+    document.querySelector('#scoreTable tbody').innerHTML=scoredRows.map((r,i)=>{
+      const pc=r.priority==='High'?'ok':r.priority==='Medium'?'warn':'bad';
+      return `<tr style="--i:${i}"><td>${esc(r.company)}</td><td>${esc(r.industry)}</td><td class="num">${esc(r.employees)}</td><td>${esc(r.region)}</td><td>${esc(r.signal)}</td><td class="num">${r.score}</td><td><span class="pill ${pc}">${r.priority}</span></td><td style="font-size:12.5px;color:var(--ink-soft)">${esc(r.reasons)}</td></tr>`}).join('');
+    document.getElementById('scoreTable').style.display='table';
+    document.getElementById('exportBtn').style.display='inline-flex';
+  }catch(e){err.textContent=e.message;document.getElementById('scoreTable').style.display='none';document.getElementById('exportBtn').style.display='none'}
+}
+function exportScored(){
+  const blob=new Blob([exportCSV(scoredRows)],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ranked-companies.csv';a.click();
+}
+
+/* 02 ICP WORKSHEET */
+function buildICP(){
+  const labels=['Offer and problem solved','Target industry and exclusion criteria','Company size and rationale','Target regions and rationale','Buyer role and decision process','Observable buying signals and evidence sources','Data gaps and assumptions','Qualification metric','Review date and changes made'];
+  let out='# Ideal Customer Profile\n\n';
+  labels.forEach((l,i)=>{const v=document.getElementById('i'+i).value.trim();out+=`**${l}**\n${v||'_(not filled in)_'}\n\n`});
+  show('icpOut').textContent=out;
+}
+
+/* 03 COLD EMAIL */
+function buildEmail(){
+  const name=document.getElementById('e-name').value.trim()||'there';
+  const company=document.getElementById('e-company').value.trim();
+  const obs=document.getElementById('e-obs').value.trim();
+  const relevance=document.getElementById('e-persona').value;
+  const ask=document.getElementById('e-ask').value;
+  const subjectWords=obs.split(' ').slice(0,4).join(' ');
+  const body=`Subject: ${subjectWords}\n\n${name}, ${company} ${obs}.\n${relevance}\n${ask}\n\n(Your name)\n(Your company)`;
+  show('emailOut').textContent=body;
+  const wordCount=body.split(/\s+/).filter(Boolean).length;
+  const wc=document.getElementById('emailWC');
+  wc.textContent=wordCount+' words'+(wordCount>80?'. Over the 80-word cold-email cap, trim it.':'. Within the 80-word cap.');
+  wc.className='wc'+(wordCount>80?' over':'');
+}
+
+/* 04 PATTERN PICKER */
+function renderPattern(){
+  const finding=document.getElementById('p-finding').value;
+  const name=document.getElementById('p-name').value||'there';
+  const company=document.getElementById('p-company').value||'your site';
+  const industry=document.getElementById('p-industry').value||'your peers';
+  const competitor=document.getElementById('p-competitor').value||'a competitor';
+  document.getElementById('p-competitor-wrap').style.display=finding==='competitor'?'block':'none';
+  const badge=document.getElementById('p-badge');const out=document.getElementById('p-msg');
+  const set=(label,msg)=>{badge.textContent=label;out.textContent=msg};
+  switch(finding){
+    case 'meta':set('Pattern A: specific finding',`${name}, I noticed ${company} has no meta description.\nGoogle shows random text snippets in search results instead.\nQuick win, 5 minutes of work. Intentional, or an oversight?`);break;
+    case 'title':set('Pattern A: specific finding',`${name}, ${company}'s title tag doesn't match what's actually on the page.\nSearch engines (and people scanning results) see a mismatch.\nWorth a quick fix?`);break;
+    case 'broken':set('Pattern A: specific finding',`${name}, there's a broken element on ${company}. Saw it while checking how you show up for ${industry}.\nSmall thing, but it's the kind of thing a first-time visitor notices.\nOn your radar?`);break;
+    case 'blog':set('Pattern C: content not indexed',`I noticed your blog on ${company} isn't being picked up well by search engines.\nThe content is there, but it's not surfacing in searches.\nUsually 1-2 technical fixes. On your radar?`);break;
+    case 'competitor':set('Pattern B: competitor gap',`${name}, ${competitor} shows up in ChatGPT for ${industry}, ${company} doesn't yet.\nI looked at why. Relevant?`);break;
+    case 'clean':set('Pattern E: AI visibility angle',`I tested whether ${company} shows up in ChatGPT and Perplexity.\nMost ${industry} don't yet. Yours is technically clean, so it's a fixable gap, not a rebuild.\nI have the results. Relevant?`);break;
+    default:set('Pattern E: AI visibility angle (fallback)',`I tested whether ${company} shows up in ChatGPT and Perplexity.\nMost ${industry} don't yet.\nI have the results for you. Relevant?`);
+  }
+}
+
+/* 05 MEDDIC */
+const MEDDIC_ELEMENTS=[
+  {k:'M',name:'Metrics',q:'What measurable result does the buyer expect, and have they said the number?'},
+  {k:'E',name:'Economic Buyer',q:'Who can say yes with budget they control, and have we spoken to them?'},
+  {k:'D1',name:'Decision Criteria',q:'What will they judge vendors on, in their words?'},
+  {k:'D2',name:'Decision Process',q:'What steps, who, and by when?'},
+  {k:'I',name:'Identify Pain',q:'What breaks today, what does it cost, and who feels it?'},
+  {k:'C',name:'Champion',q:'Who inside wants this to happen and will sell for us when we are not in the room?'}
+];
+function buildMeddicRows(){
+  const wrap=document.getElementById('meddicRows');
+  if(wrap.children.length)return;
+  wrap.innerHTML=MEDDIC_ELEMENTS.map((el,i)=>`
+    <div class="meddic-row">
+      <div class="el">${el.name}</div>
+      <div><div style="font-size:13px;color:var(--ink-soft);margin-bottom:6px;">${el.q}</div><textarea id="md-note-${i}" rows="1" placeholder="Evidence from the call, or leave blank"></textarea></div>
+      <div class="seg" id="md-seg-${i}" data-val="0">
+        <button onclick="setMeddic(${i},0)" class="sel">0</button><button onclick="setMeddic(${i},1)">1</button><button onclick="setMeddic(${i},2)">2</button>
+      </div>
+    </div>`).join('');
+}
+function setMeddic(i,val){
+  const seg=document.getElementById('md-seg-'+i);seg.dataset.val=val;
+  [...seg.children].forEach((b,idx)=>b.classList.toggle('sel',idx===val));
+}
+function scoreMeddic(){
+  let total=0;const lines=[];
+  MEDDIC_ELEMENTS.forEach((el,i)=>{
+    const val=parseInt(document.getElementById('md-seg-'+i).dataset.val,10);
+    const note=document.getElementById('md-note-'+i).value.trim()||'(no note)';
+    total+=val;
+    lines.push(`${el.k.padEnd(2)} ${el.name.padEnd(18)} [${val}/2]  ${note}`);
+  });
+  const ebVal=parseInt(document.getElementById('md-seg-1').dataset.val,10);
+  const painVal=parseInt(document.getElementById('md-seg-4').dataset.val,10);
+  let verdict;
+  if(ebVal===0||painVal===0)verdict='NOT QUALIFIED. A 0 on Economic Buyer or Identify Pain overrides the total.';
+  else if(total>=10)verdict='Qualified. Move to proposal, protect the champion.';
+  else if(total>=6)verdict='Real but gappy. Next call must close the 0s and 1s.';
+  else verdict='Not a deal yet. Decide whether another call is worth it.';
+  show('meddicOut').textContent=`MEDDIC scorecard\n\n${lines.join('\n')}\n\nTotal: ${total}/12\nVerdict: ${verdict}`;
+}
+
+/* 06 TONALITY LINTER */
+const HEDGES=['just','really','very','quite','actually','i think','i believe','sort of','kind of','in order to','hope this email finds you well','i wanted to reach out','i noticed that','potentially'];
+function lintText(){
+  const text=document.getElementById('t-in').value;
+  const sentences=text.split(/(?<=[.!?])\s+/).filter(s=>s.trim());
+  const words=text.split(/\s+/).filter(Boolean);
+  const flags=[];
+  sentences.forEach(s=>{
+    const wc=s.split(/\s+/).filter(Boolean).length;
+    if(wc>15)flags.push({type:'bad',msg:`Long sentence (${wc} words): "${esc(s.trim().slice(0,70))}${s.length>70?'…':''}"`});
+  });
+  const lower=text.toLowerCase();
+  HEDGES.forEach(h=>{if(lower.includes(h))flags.push({type:'warn',msg:`Hedge phrase found: "${h}"`})});
+  const stacked=text.match(/\b(\w+,\s*)+\w+\s+(platform|solution|tool|product)\b/gi);
+  if(stacked)stacked.forEach(m=>flags.push({type:'warn',msg:`Stacked adjectives: "${esc(m)}"`}));
+  const passive=text.match(/\b(is|are|was|were|be|being|been)\s+\w+ed\b/gi);
+  if(passive)passive.forEach(m=>flags.push({type:'warn',msg:`Possible passive voice: "${esc(m)}"`}));
+  let html=`<div class="card-box" style="margin-top:16px"><div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+    <span class="pill ${flags.length===0?'ok':flags.length<4?'warn':'bad'}">${flags.length} issue${flags.length===1?'':'s'}</span>
+    <span class="pill" style="background:var(--paper-raised);color:var(--ink-soft)">${words.length} words, ${sentences.length} sentences</span></div>`;
+  if(flags.length===0)html+=`<p style="color:var(--ink-soft);font-size:14px;margin:0;">Clean: short sentences, no hedge words, no obvious padding.</p>`;
+  else flags.forEach(f=>{html+=`<div class="flag"><span class="pill ${f.type}">${f.type==='bad'?'Fix':'Check'}</span><span>${f.msg}</span></div>`});
+  document.getElementById('toneResult').innerHTML=html+`</div>`;
+}
+</script>
+</body>
+</html>
